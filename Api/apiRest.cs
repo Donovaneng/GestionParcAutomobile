@@ -1,11 +1,14 @@
 using System.Text.Json.Serialization;
-using ParcAuto;
+using GestionParcAutomobile.Models;
+using GestionParcAutomobile.Repositories;
+using GestionParcAutomobile.Services;
 
-namespace ParcAuto.Api;
+namespace GestionParcAutomobile.Api;
 
 // Corps des requêtes JSON
 public record LocationDemande(int IdClient, int IdVehicule, DateTime DateDebut, DateTime DateFinPrevue);
 public record RetourDemande(DateTime? DateRetour);
+public record MaintenanceDemande(string Type, decimal Cout);
 
 public static class ApiRest
 {
@@ -14,18 +17,15 @@ public static class ApiRest
         IVehiculeService vehicules,
         IClientService clients,
         ILocationService locations,
+        IMaintenanceService maintenances,
+        IMaintenanceRepository maintenanceRepo,   // sert uniquement à LIRE la liste des maintenances
         string url = "http://localhost:5000")
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls(url);
         builder.Logging.ClearProviders(); // évite de polluer le menu console (retirer pour déboguer)
 
-        // Les services sont enregistrés tels quels : même instances (donc mêmes listes) que la console
-        builder.Services.AddSingleton(vehicules);
-        builder.Services.AddSingleton(clients);
-        builder.Services.AddSingleton(locations);
-
-        // Les statuts s'affichent en texte ("Disponible") et non en nombre
+        // Les statuts s'affichent en texte ("Disponible", "EnMaintenance")
         builder.Services.ConfigureHttpJsonOptions(o =>
             o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -44,7 +44,7 @@ public static class ApiRest
                 {
                     VehiculeIntrouvableException or ClientIntrouvableException or LocationIntrouvableException
                         => (StatusCodes.Status404NotFound, ex.Message),
-                    VehiculeIndisponibleException or ImmatriculationDejaExistanteException
+                    VehiculeIndisponibleException or ImmatriculationDejaExistanteException or InvalidOperationException
                         => (StatusCodes.Status409Conflict, ex.Message),
                     DatesInvalidesException
                         => (StatusCodes.Status400BadRequest, ex.Message),
@@ -55,60 +55,100 @@ public static class ApiRest
             }
         });
 
-        app.MapGet("/", () => "API Location de véhicules : en ligne");
+        app.MapGet("/", () => "API Gestion du parc automobile : en ligne");
 
         // ----- Véhicules -----
-        var v = app.MapGroup("/vehicules");
-        v.MapGet("/", (IVehiculeService s) => Results.Ok(s.GetAll()));
-        v.MapGet("/disponibles", (IVehiculeService s) => Results.Ok(s.GetDisponibles()));
-        v.MapGet("/recherche", (IVehiculeService s, string? marque, string? modele, Statut? statut, decimal? prixMax) =>
-            Results.Ok(s.Rechercher(marque, modele, statut, prixMax)));
-        v.MapGet("/{id:int}", (int id, IVehiculeService s) => Results.Ok(s.GetById(id)));
-        v.MapPost("/", (Vehicule vehicule, IVehiculeService s) =>
+        var grpV = app.MapGroup("/vehicules");
+        grpV.MapGet("/", () => Results.Ok(vehicules.GetAll()));
+        grpV.MapGet("/disponibles", () => Results.Ok(vehicules.GetDisponibles()));
+        grpV.MapGet("/recherche", (string? marque, string? modele, StatutVehicule? statut, decimal? prixMax) =>
+            Results.Ok(vehicules.Rechercher(marque, modele, statut, prixMax)));
+        grpV.MapGet("/{id:int}", (int id) => Results.Ok(vehicules.GetById(id)));
+        grpV.MapPost("/", (Vehicule vehicule) =>
         {
-            var cree = s.Add(vehicule);
-            return Results.Created($"/vehicules/{cree.Id}", cree);
+            vehicules.Ajouter(vehicule);
+            return Results.Created($"/vehicules/{vehicule.Id}", vehicule);
         });
-        v.MapPut("/{id:int}", (int id, Vehicule vehicule, IVehiculeService s) =>
-            Results.Ok(s.Update(id, vehicule)));
-        v.MapDelete("/{id:int}", (int id, IVehiculeService s) =>
+        grpV.MapPut("/{id:int}", (int id, Vehicule vehicule) =>
         {
-            s.Delete(id);
+            vehicules.GetById(id);          // 404 si le véhicule n'existe pas
+            vehicule.Id = id;
+            vehicules.Modifier(vehicule);
+            return Results.Ok(vehicules.GetById(id));
+        });
+        grpV.MapDelete("/{id:int}", (int id) =>
+        {
+            vehicules.Supprimer(id);
             return Results.NoContent();
         });
 
+        // Historique des locations d'un véhicule
+        grpV.MapGet("/{id:int}/locations", (int id) =>
+        {
+            vehicules.GetById(id);
+            return Results.Ok(locations.GetHistoriqueByVehicule(id));
+        });
+
+        // Maintenance : enregistrer (le véhicule passe à l'état EnMaintenance) et consulter
+        grpV.MapPost("/{id:int}/maintenances", (int id, MaintenanceDemande demande) =>
+        {
+            maintenances.EnregistrerMaintenance(id, demande.Type, demande.Cout);
+            var statut = vehicules.GetById(id).Statut;
+            return Results.Created($"/vehicules/{id}/maintenances",
+                new { idVehicule = id, demande.Type, demande.Cout, statutVehicule = statut });
+        });
+        grpV.MapGet("/{id:int}/maintenances", (int id) =>
+        {
+            vehicules.GetById(id);
+            return Results.Ok(maintenanceRepo.GetByVehicule(id));
+        });
+
+        // Toutes les maintenances
+        app.MapGet("/maintenances", () => Results.Ok(maintenanceRepo.GetAll()));
+
         // ----- Clients -----
-        var c = app.MapGroup("/clients");
-        c.MapGet("/", (IClientService s) => Results.Ok(s.GetAll()));
-        c.MapGet("/{id:int}", (int id, IClientService s) => Results.Ok(s.GetById(id)));
-        c.MapGet("/{id:int}/locations", (int id, IClientService cs, ILocationService ls) =>
+        var grpC = app.MapGroup("/clients");
+        grpC.MapGet("/", () => Results.Ok(clients.GetAll()));
+        grpC.MapGet("/recherche", (string nom) => Results.Ok(clients.RechercherParNom(nom)));
+        grpC.MapGet("/{id:int}", (int id) => Results.Ok(clients.GetById(id)));
+        grpC.MapGet("/{id:int}/locations", (int id) =>
         {
-            cs.GetById(id); // 404 si le client n'existe pas
-            return Results.Ok(ls.GetByClient(id));
+            clients.GetById(id);            // 404 si le client n'existe pas
+            return Results.Ok(locations.GetHistoriqueByClient(id));
         });
-        c.MapPost("/", (Client client, IClientService s) =>
+        grpC.MapPost("/", (Client client) =>
         {
-            var cree = s.Add(client);
-            return Results.Created($"/clients/{cree.Id}", cree);
+            clients.Ajouter(client);
+            return Results.Created($"/clients/{client.Id}", client);
         });
-        c.MapPut("/{id:int}", (int id, Client client, IClientService s) =>
-            Results.Ok(s.Update(id, client)));
-        c.MapDelete("/{id:int}", (int id, IClientService s) =>
+        grpC.MapPut("/{id:int}", (int id, Client client) =>
         {
-            s.Delete(id);
+            clients.GetById(id);
+            client.Id = id;
+            clients.Modifier(client);
+            return Results.Ok(clients.GetById(id));
+        });
+        grpC.MapDelete("/{id:int}", (int id) =>
+        {
+            clients.Supprimer(id);
             return Results.NoContent();
         });
 
         // ----- Locations -----
-        var l = app.MapGroup("/locations");
-        l.MapGet("/", (ILocationService s) => Results.Ok(s.GetAll()));
-        l.MapPost("/", (LocationDemande d, ILocationService s) =>
+        var grpL = app.MapGroup("/locations");
+        grpL.MapPost("/", (LocationDemande demande) =>
         {
-            var loc = s.Louer(d.IdClient, d.IdVehicule, d.DateDebut, d.DateFinPrevue);
+            var loc = locations.Louer(demande.IdClient, demande.IdVehicule, demande.DateDebut, demande.DateFinPrevue);
             return Results.Created($"/locations/{loc.Id}", loc);
         });
-        l.MapPut("/{id:int}/retour", (int id, RetourDemande? demande, ILocationService s) =>
-            Results.Ok(s.Retourner(id, demande?.DateRetour ?? DateTime.Now)));
+        grpL.MapPut("/{id:int}/retour", (int id, RetourDemande? demande) =>
+            Results.Ok(locations.Retourner(id, demande?.DateRetour ?? DateTime.Now)));
+        grpL.MapGet("/en-cours", () => Results.Ok(locations.GetEnCours()));
+        grpL.MapGet("/statistiques", () => Results.Ok(new
+        {
+            chiffreAffairesTotal = locations.GetChiffreAffairesTotal(),
+            nombreLocationsEnCours = locations.GetEnCours().Count()
+        }));
 
         return app.RunAsync();
     }
