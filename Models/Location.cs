@@ -8,5 +8,6 @@ public class Location
     public DateTime DateDebut { get; set; }
     public DateTime DateFinPrevue { get; set; }
     public DateTime? DateRetour { get; set; }   // null tant que la location est en cours
+    public decimal TarifJournalier { get; set; }
     public decimal MontantTotal { get; set; }
 }
