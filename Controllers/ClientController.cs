@@ -2,17 +2,18 @@ using System;
 using GestionParcAutomobile.Models;
 using GestionParcAutomobile.Services;
 using GestionParcAutomobile.Views;
+using GestionParcAutomobile.Exceptions;
 
 namespace GestionParcAutomobile.Controllers
 {
-    // Contrôleur clients
+    // Contrï¿½leur clients
     public class ClientController
     {
         private readonly ClientView _view;
         private readonly IClientService _clientService;
         private readonly ILocationService _locationService;
 
-        // Injection des dépendances de la vue et des services nécessaires.
+        // Injection des dï¿½pendances de la vue et des services nï¿½cessaires.
         public ClientController(ClientView view, IClientService clientService, ILocationService locationService)
         {
             _view = view;
@@ -60,7 +61,7 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Saisit un nouveau client et délègue sa création au service.
+        // Saisit un nouveau client et dï¿½lï¿½gue sa crï¿½ation au service.
         private void Ajouter()
         {
             try
@@ -75,13 +76,13 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Affiche tous les clients enregistrés.
+        // Affiche tous les clients enregistrï¿½s.
         private void ListerTous()
         {
             _view.AfficherListe(_clientService.GetAll());
         }
 
-        // Recherche un client par identifiant et gère l'absence éventuelle.
+        // Recherche un client par identifiant et gï¿½re l'absence ï¿½ventuelle.
         private void ConsulterParId()
         {
             try
@@ -142,7 +143,7 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Vérifie que le client existe puis affiche l'historique de ses locations.
+        // Vï¿½rifie que le client existe puis affiche l'historique de ses locations.
         private void VoirHistorique()
         {
             try

@@ -2,10 +2,11 @@ using System;
 using GestionParcAutomobile.Models;
 using GestionParcAutomobile.Services;
 using GestionParcAutomobile.Views;
+using GestionParcAutomobile.Exceptions;
 
 namespace GestionParcAutomobile.Controllers
 {
-    // Contrôleur locations : gère la création de location, le retour et les statistiques.
+    // Contrï¿½leur locations : gï¿½re la crï¿½ation de location, le retour et les statistiques.
     public class LocationController
     {
         private readonly LocationView _view;
@@ -49,8 +50,8 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Crée une location et gère toutes les exceptions métier liées au client,
-        // au véhicule, à sa disponibilité ou aux dates.
+        // Crï¿½e une location et gï¿½re toutes les exceptions mï¿½tier liï¿½es au client,
+        // au vï¿½hicule, ï¿½ sa disponibilitï¿½ ou aux dates.
         private void CreerLocation()
         {
             try
@@ -113,7 +114,7 @@ namespace GestionParcAutomobile.Controllers
             _view.AfficherLocations(_locationService.GetEnCours());
         }
 
-        // Récupère le chiffre d'affaires total et le nombre de locations en cours pour les afficher.
+        // Rï¿½cupï¿½re le chiffre d'affaires total et le nombre de locations en cours pour les afficher.
         private void AfficherStatistiques()
         {
             decimal ca = _locationService.GetChiffreAffairesTotal();

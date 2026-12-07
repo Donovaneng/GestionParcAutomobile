@@ -2,10 +2,11 @@ using System;
 using GestionParcAutomobile.Models;
 using GestionParcAutomobile.Services;
 using GestionParcAutomobile.Views;
+using GestionParcAutomobile.Exceptions;
 
 namespace GestionParcAutomobile.Controllers
 {
-    // Contrôleur véhicules 
+    // Contrï¿½leur vï¿½hicules 
     public class VehiculeController
     {
         private readonly VehiculeView _view;
@@ -13,7 +14,7 @@ namespace GestionParcAutomobile.Controllers
         private readonly IMaintenanceService _maintenanceService;
         private readonly ILocationService _locationService;
 
-        // Injection des dépendances via le constructeur
+        // Injection des dï¿½pendances via le constructeur
         public VehiculeController(
             VehiculeView view,
             IVehiculeService vehiculeService,
@@ -26,7 +27,7 @@ namespace GestionParcAutomobile.Controllers
             _locationService = locationService;
         }
 
-        // Boucle principale du sous-menu véhicules.
+        // Boucle principale du sous-menu vï¿½hicules.
         public void Executer()
         {
             bool continuer = true;
@@ -72,7 +73,7 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Demande la saisie d'un véhicule à la vue et délègue l'ajout au service.
+        // Demande la saisie d'un vï¿½hicule ï¿½ la vue et dï¿½lï¿½gue l'ajout au service.
         private void Ajouter()
         {
             try
@@ -91,13 +92,13 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Récupère et affiche tous les véhicules du parc.
+        // Rï¿½cupï¿½re et affiche tous les vï¿½hicules du parc.
         private void ListerTous()
         {
             _view.AfficherListe(_vehiculeService.GetAll());
         }
 
-        // Consulte un véhicule par son ID et gère le cas où il n'existe pas.
+        // Consulte un vï¿½hicule par son ID et gï¿½re le cas oï¿½ il n'existe pas.
         private void ConsulterParId()
         {
             try
@@ -112,13 +113,13 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Affiche les véhicules disponibles à la location.
+        // Affiche les vï¿½hicules disponibles ï¿½ la location.
         private void ListerDisponibles()
         {
             _view.AfficherListe(_vehiculeService.GetDisponibles());
         }
 
-        // Transmet les critères optionnels (marque, modèle, statut, prix max) au service.
+        // Transmet les critï¿½res optionnels (marque, modï¿½le, statut, prix max) au service.
         private void Rechercher()
         {
             var criteres = _view.SaisirCriteresRecherche();
@@ -130,7 +131,7 @@ namespace GestionParcAutomobile.Controllers
             _view.AfficherListe(resultats);
         }
 
-        // Récupère le véhicule existant, applique les modifications saisies et demande la mise à jour.
+        // Rï¿½cupï¿½re le vï¿½hicule existant, applique les modifications saisies et demande la mise ï¿½ jour.
         private void Modifier()
         {
             try
@@ -155,7 +156,7 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Demande la suppression d'un véhicule et intercepte les erreurs métier (introuvable ou loué).
+        // Demande la suppression d'un vï¿½hicule et intercepte les erreurs mï¿½tier (introuvable ou louï¿½).
         private void Supprimer()
         {
             try
@@ -174,7 +175,7 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Enregistre une maintenance pour un véhicule via le service de maintenance.
+        // Enregistre une maintenance pour un vï¿½hicule via le service de maintenance.
         private void EnregistrerMaintenance()
         {
             try
@@ -194,7 +195,7 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Vérifie l'existence du véhicule puis affiche l'historique de ses locations.
+        // Vï¿½rifie l'existence du vï¿½hicule puis affiche l'historique de ses locations.
         private void VoirHistorique()
         {
             try
