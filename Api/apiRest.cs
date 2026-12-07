@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using GestionParcAutomobile.Models;
 using GestionParcAutomobile.Repositories;
 using GestionParcAutomobile.Services;
+using GestionParcAutomobile.Exceptions;
 
 namespace GestionParcAutomobile.Api;
 
