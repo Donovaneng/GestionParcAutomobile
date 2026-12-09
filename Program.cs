@@ -40,7 +40,6 @@ class Program
             clientService,
             locationService,
             maintenanceService,
-            maintenanceRepo,
             "http://localhost:5000");
 
         Console.WriteLine("API REST démarrée sur http://localhost:5000");
