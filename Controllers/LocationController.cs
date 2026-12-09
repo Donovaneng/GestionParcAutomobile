@@ -82,15 +82,25 @@ namespace GestionParcAutomobile.Controllers
             }
         }
 
-        // Enregistre le retour d'un v�hicule et affiche le montant total mis � jour.
+        // Enregistre le retour d'un véhicule et affiche le montant total mis à jour.
         private void RetournerVehicule()
         {
             try
             {
                 int idLocation = _view.LireEntier("ID de la location : ");
                 DateTime dateRetour = _view.SaisirDateRetour();
-                Location loc = _locationService.Retourner(idLocation, dateRetour);
-                _view.AfficherSucces($"Retour enregistre. Montant total : {loc.MontantTotal}");
+                ResultatRetourLocation resultat =
+                    _locationService.Retourner(idLocation, dateRetour);
+                _view.AfficherSucces(
+                    $"Retour enregistre. Montant total : {resultat.Location.MontantTotal}");
+                if (resultat.ConflitReservation)
+                {
+                    string ids = string.Join(
+                        ", ",
+                        resultat.ReservationsEnConflit.Select(reservation => reservation.Id));
+                    _view.AfficherErreur(
+                        $"Conflit avec les réservations suivantes, conservées : {ids}.");
+                }
             }
             catch (Exception ex)
             {

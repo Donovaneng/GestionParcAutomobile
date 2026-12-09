@@ -1,16 +1,16 @@
-using System;
-using System.Collections.Generic;
 using GestionParcAutomobile.Models;
-using GestionParcAutomobile.Repositories;
 
 namespace GestionParcAutomobile.Services;
-
 public interface IMaintenanceService
 {
-    void EnregistrerMaintenance(int idVehicule, string type, decimal cout);
+    // Expose l'historique et ses états sans laisser l'API accéder au repository.
     List<Maintenance> GetAll();
     List<Maintenance> GetByVehicule(int idVehicule);
-    Maintenance GetById(int id);
-    void MarquerTerminee(int idMaintenance);
-    decimal GetCoutTotal();
+    List<Maintenance> GetEnCours();
+    List<Maintenance> GetTerminees();
+
+    void EnregistrerMaintenance(int idVehicule, string type, decimal cout);
+
+    // Clôture la maintenance active et retourne son enregistrement mis à jour.
+    Maintenance TerminerMaintenance(int idVehicule);
 }

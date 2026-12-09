@@ -19,6 +19,7 @@ public static class ApiRest
         IClientService clients,
         ILocationService locations,
         IMaintenanceService maintenances,
+        IMaintenanceRepository maintenanceRepo,   // sert uniquement à LIRE la liste des maintenances
         string url = "http://localhost:5000")
     {
         var builder = WebApplication.CreateBuilder();
@@ -42,7 +43,7 @@ public static class ApiRest
             {
                 var (code, message) = ex switch
                 {
-                    VehiculeIntrouvableException or ClientIntrouvableException or LocationIntrouvableException or MaintenanceIntrouvableException
+                    VehiculeIntrouvableException or ClientIntrouvableException or LocationIntrouvableException
                         => (StatusCodes.Status404NotFound, ex.Message),
                     VehiculeIndisponibleException or ImmatriculationDejaExistanteException or InvalidOperationException
                         => (StatusCodes.Status409Conflict, ex.Message),
