@@ -18,10 +18,10 @@ class Program
         var maintenanceRepo = new MaintenanceRepository();
 
         // 2. Services
-        var clientService = new ClientService(clientRepo);
-        var vehiculeService = new VehiculeService(vehiculeRepo);
-        var locationService = new LocationService(locationRepo, vehiculeRepo, clientRepo);
-        var maintenanceService = new MaintenanceService(maintenanceRepo, vehiculeRepo);
+        var clientService = new ClientService(clientRepo, locationRepo);
+        var vehiculeService = new VehiculeService(vehiculeRepo, locationRepo, maintenanceRepo);
+        var locationService = new LocationService(locationRepo, clientRepo, vehiculeRepo);
+        var maintenanceService = new MaintenanceService(maintenanceRepo, vehiculeRepo, locationRepo);
         var statsService = new StatistiquesService(vehiculeRepo, clientRepo, locationRepo, maintenanceRepo);
 
         // 3. Views

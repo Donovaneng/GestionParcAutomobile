@@ -116,11 +116,12 @@ namespace GestionParcAutomobile.Controllers
         {
             try
             {
-                int id = _view.LireEntier("ID de la maintenance à terminer : ");
-                _maintenanceService.MarquerTerminee(id);
-                _view.AfficherSucces("Maintenance terminée. Le véhicule est disponible.");
+                // Le service clôture la maintenance active du véhicule (pas par ID de maintenance).
+                int idVehicule = _view.LireEntier("ID du véhicule dont la maintenance est terminée : ");
+                Maintenance maintenance = _maintenanceService.TerminerMaintenance(idVehicule);
+                _view.AfficherSucces($"Maintenance #{maintenance.Id} terminée. Le véhicule est de nouveau utilisable.");
             }
-            catch (MaintenanceIntrouvableException ex)
+            catch (VehiculeIntrouvableException ex)
             {
                 _view.AfficherErreur(ex.Message);
             }
